@@ -248,10 +248,9 @@ public class CountlyFlutterPlugin implements MethodCallHandler, FlutterPlugin, A
     }
 
     //-------------METHOD CALL HANDLER------------------
-    // Because registerForNotification often fails, it must be added to the map to check and ensure it is called once
-    private final Map<String, Boolean> methodCallSuccessMap = new HashMap<String, Boolean>() {{
-        put("registerForNotification", false);
-    }};
+    
+    // Because registerForNotification sometime call twice, we need to track which one is responded
+    private Result currentNotificationResult;
 
     @Override
     public void onMethodCall(MethodCall call, final Result result) {
@@ -479,6 +478,7 @@ public class CountlyFlutterPlugin implements MethodCallHandler, FlutterPlugin, A
                 }
                 result.success("pushTokenType!");
             } else if ("registerForNotification".equals(call.method)) {
+                currentNotificationResult = result;
                 registerForNotification(args, new Callback() {
                     @Override
                     public void callback(final String resultString) {
@@ -486,9 +486,9 @@ public class CountlyFlutterPlugin implements MethodCallHandler, FlutterPlugin, A
                             activity.runOnUiThread(new Runnable() {
                                 @Override
                                 public void run() {
-                                    if (methodCallSuccessMap.containsKey(call.method)) {
+                                    if (result == currentNotificationResult) {
                                         result.success(resultString);
-                                        methodCallSuccessMap.remove(call.method);
+                                        currentNotificationResult = null;
                                     }
                                 }
                             });
